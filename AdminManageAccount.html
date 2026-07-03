@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Manage Customers | RTR Motorsport Garage</title>
+  <meta name="description" content="RTR Motorsport Garage — Customer management module." />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+    body { color: #e8e8e8; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; background-color: #0a0a0a; }
+    header {
+      background-color: #111111; color: white; padding: 15px 30px;
+      display: flex; align-items: center; position: relative; z-index: 1001;
+    }
+    .logo-container { display: flex; align-items: center; margin-right: auto; cursor: pointer; }
+    .logo-container img { height: 55px; width: auto; margin-right: 15px; }
+    .logo-container h1 { font-size: 22px; margin: 0; }
+    .sidebar {
+      position: fixed; left: -250px; top: 0; height: 100%; width: 250px;
+      background-color: #0d0d0d; border-right: 1px solid #333; color: white; padding-top: 80px;
+      transition: left 0.3s ease; z-index: 1000;
+    }
+    .sidebar.open { left: 0; }
+    .sidebar-menu { list-style: none; padding: 0; margin: 0; }
+    .sidebar-menu a {
+      display: flex; align-items: center; padding: 15px 20px; color: white;
+      text-decoration: none; border-left: 4px solid transparent; transition: background-color 0.3s ease;
+    }
+    .sidebar-menu a:hover, .sidebar-menu a.active { background-color: #5c1010; }
+    .sidebar-menu a.active { border-left-color: #d4af37; background-color: #5c1010; }
+    .sidebar-menu i { margin-right: 15px; width: 20px; text-align: center; }
+    .main-content { margin-left: 0; padding: 20px; transition: margin-left 0.3s ease; }
+    .main-content.sidebar-open { margin-left: 250px; }
+    .menu-toggle { background: none; border: none; color: white; font-size: 24px; cursor: pointer; padding: 10px; margin-right: 20px; }
+    
+    .container {
+      max-width: 1100px; margin: 40px auto; background: #1a1a1a; color: #e8e8e8; border: 1px solid #333; padding: 30px;
+      border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    h2 { margin-top: 0; color: #e0e0e0; border-bottom: 2px solid #333; padding-bottom: 10px; }
+    
+    .top-actions { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .btn-add { background-color: #dc143c; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    .btn-add:hover { background-color: #a01030; }
+    
+    /* Search Bar Component */
+    .search-container { display: flex; align-items: center; gap: 10px; }
+    .search-input { padding: 10px; background: #111; border: 1px solid #444; border-radius: 6px; color: white; width: 250px; }
+    .search-input:focus { border-color: #dc143c; outline: none; }
+
+    table { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
+    table, th, td { border: 1px solid #333; }
+    th, td { padding: 12px; text-align: left; }
+    th { background-color: #222; color: #eee; }
+    tr:hover { background-color: #111; }
+    
+    .btn-edit { padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; background-color: #8b6914; color: white; margin-right: 5px; }
+    .btn-delete { padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; background-color: #e53935; color: white; }
+    
+    .alert { padding: 15px; border-radius: 6px; margin-bottom: 20px; font-weight: bold; display: none; }
+    .alert-success { background: #1a2e1a; color: #81c784; border: 1px solid #2e7d32; }
+    .alert-error { background: #2e1a1a; color: #ef5350; border: 1px solid #c62828; }
+    
+    .modal { display: none; position: fixed; z-index: 2000; inset: 0; background-color: rgba(0,0,0,0.6); }
+    .modal-content { background: #1a1a1a; color: #e8e8e8; margin: 5% auto; border-radius: 12px; width: 90%; max-width: 500px; border: 1px solid #444; }
+    .modal-header { background-color: #111; padding: 15px 20px; border-radius: 12px 12px 0 0; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; }
+    .modal-header h3 { margin: 0; }
+    .modal-body { padding: 20px; }
+    .close { color: white; font-size: 24px; cursor: pointer; }
+    
+    .form-group { margin-bottom: 15px; }
+    .form-group label { display: block; margin-bottom: 5px; color: #aaa; font-weight: 500; }
+    .form-group input, .form-group textarea { width: 100%; padding: 10px; border: 1px solid #444; border-radius: 6px; background: #111; color: #eee; box-sizing: border-box; }
+    .form-group input:focus, .form-group textarea:focus { border-color: #dc143c; outline: none; }
+    .form-group input[readonly] { background-color: #222; color: #888; cursor: not-allowed; }
+    .required { color: #dc143c; }
+    
+    .modal-footer { padding: 15px 20px; border-top: 1px solid #333; display: flex; justify-content: flex-end; gap: 10px; }
+    .btn-cancel { background: #444; color: white; border: none; padding: 10px 15px; border-radius: 6px; cursor: pointer; }
+    .btn-save { background: #dc143c; color: white; border: none; padding: 10px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    
+    .phone-badge { background: #222; border: 1px solid #dc143c; padding: 3px 8px; border-radius: 4px; font-family: monospace; color: #ffb3b3; }
+  </style>
+</head>
+<body>
+  <header>
+    <button class="menu-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+    <div class="logo-container" onclick="window.location.href='AdminHome.html'">
+      <img src="rtr-logo.png" alt="RTR Motorsport Garage Logo" />
+      <h1>Admin Dashboard - Customers</h1>
+    </div>
+  </header>
+
+  <div id="sidebar-placeholder"></div>
+
+  <div class="main-content" id="mainContent">
+    <div class="container">
+      <h2>Customer Management</h2>
+      <p style="color: #aaa; margin-bottom: 20px;">Manage customer records. A valid phone number is mandatory for service approvals.</p>
+
+      <div id="statusAlert" class="alert"></div>
+
+      <div class="top-actions">
+        <button class="btn-add" onclick="openCustomerModal()"><i class="fas fa-plus"></i> Add New Customer</button>
+        <div class="search-container">
+          <i class="fas fa-search" style="color: #aaa;"></i>
+          <input type="text" id="searchInput" class="search-input" placeholder="Search customer name..." onkeyup="filterCustomers()">
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Full Name</th>
+              <th>Phone Number</th>
+              <th>Alt Phone</th>
+              <th>Address</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="customerTableBody">
+            <tr><td colspan="6" style="text-align:center; color:#aaa;">Loading live customer data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="customerModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalTitle">Add Customer</h3>
+        <span class="close" onclick="closeCustomerModal()">&times;</span>
+      </div>
+      <form id="customerForm">
+        <div class="modal-body">
+          <input type="hidden" id="isNew" value="1">
+          
+          <div class="form-group">
+            <label>Customer ID (CHAR 4) <span class="required">*</span></label>
+            <input type="text" id="customerId" maxlength="4" placeholder="e.g. C001" required>
+          </div>
+          <div class="form-group">
+            <label>Full Name <span class="required">*</span></label>
+            <input type="text" id="customerName" maxlength="100" required>
+          </div>
+          <div class="form-group">
+            <label>Phone Number <span class="required">*</span></label>
+            <input type="tel" id="customerPhone" maxlength="20" placeholder="e.g. 0123456789" required>
+          </div>
+          <div class="form-group">
+            <label>Alt Phone Number</label>
+            <input type="tel" id="customerAltPhone" maxlength="20">
+          </div>
+          <div class="form-group">
+            <label>Address</label>
+            <textarea id="customerAddress" rows="3" maxlength="255"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" onclick="closeCustomerModal()">Cancel</button>
+          <button type="submit" class="btn-save">Save Customer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="auth.js"></script>
+  <script>
+    const session = rtr_requireAuth(['Workshop Manager', 'Admin Officer', 'Admin Assistant']);
+    if (session) {
+      rtr_renderSidebar('customers');
+      const userRole = session.role;
+      const ORDS = RTR_CONFIG.ORDS_BASE_URL;
+      const baseUrl = ORDS + "/customers";
+      const deleteUrl = ORDS + "/delete_customer";
+      let customerDataCache = [];
+
+      function toggleSidebar() {
+        document.getElementById('sidebar').classList.toggle('open');
+        document.getElementById('mainContent').classList.toggle('sidebar-open');
+      }
+
+      function showAlert(text, type) {
+        const alertBox = document.getElementById('statusAlert');
+        alertBox.textContent = text;
+        alertBox.className = `alert alert-${type}`;
+        alertBox.style.display = 'block';
+        setTimeout(() => { alertBox.style.display = 'none'; }, 4000);
+      }
+
+      // --- READ OPERATION (FETCH ALL) ---
+      function loadCustomers() {
+        fetch(baseUrl)
+          .then(res => res.json())
+          .then(data => {
+            customerDataCache = data.items || [];
+            renderTable(customerDataCache);
+          })
+          .catch(err => {
+            console.error(err);
+            document.getElementById('customerTableBody').innerHTML = `<tr><td colspan="6" style="text-align:center; color:#ef5350;">Failed to fetch active data from Oracle APEX.</td></tr>`;
+          });
+      }
+
+      function renderTable(list) {
+        const tbody = document.getElementById('customerTableBody');
+        if (list.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;">No matching customers found.</td></tr>`;
+          return;
+        }
+        
+        const isReadOnly = (userRole === 'Workshop Manager');
+        if (isReadOnly) {
+          const addBtn = document.querySelector('.btn-add');
+          if (addBtn) addBtn.style.display = 'none';
+        }
+        
+        let html = '';
+        for (let i = 0; i < list.length; i++) {
+          const c = list[i];
+          
+          const cid   = c.customerid || c.CUSTOMERID || '';
+          const cname = c.customername || c.CUSTOMERNAME || '';
+          const cphone = c.customerphonenumber || c.CUSTOMERPHONENUMBER || '';
+          const calt  = c.customeraltphonenumber || c.CUSTOMERALTPHONENUMBER || '';
+          const caddr = c.customeraddress || c.CUSTOMERADDRESS || '';
+
+          const actions = isReadOnly ? '<em style="color:#888;">Read-Only</em>' :
+                    '<button class="btn-edit" onclick="editCustomer(\'' + cid + '\', \'' + cname.replace(/'/g, "\\'") + '\', \'' + cphone + '\', \'' + calt + '\', \'' + caddr.replace(/'/g, "\\'") + '\')">Edit</button> ' +
+                    '<button class="btn-delete" onclick="deleteCustomer(\'' + cid + '\')">Delete</button>';
+
+          html += '<tr>' +
+                    '<td><strong>' + cid + '</strong></td>' +
+                    '<td>' + cname + '</td>' +
+                    '<td><span class="phone-badge"><i class="fas fa-phone-alt"></i> ' + cphone + '</span></td>' +
+                    '<td>' + (calt ? calt : '-') + '</td>' +
+                    '<td>' + (caddr ? caddr : '-') + '</td>' +
+                    '<td>' + actions + '</td>' +
+                  '</tr>';
+        }
+        
+        tbody.innerHTML = html;
+      }
+
+      // --- SEARCH / FILTER COMPONENT ---
+      function filterCustomers() {
+        const val = document.getElementById('searchInput').value.toLowerCase().trim();
+        const filtered = customerDataCache.filter(c => {
+          const name = (c.customername || c.CUSTOMERNAME || '').toLowerCase();
+          return name.includes(val);
+        });
+        renderTable(filtered);
+      }
+
+      // --- CREATE / UPDATE OPERATION ---
+      document.getElementById('customerForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const phone = document.getElementById('customerPhone').value.trim();
+        if (phone.length < 8 || isNaN(phone.replace(/[-+\s]/g, ''))) {
+          alert('Please enter a valid phone number (min 8 digits).');
+          return;
+        }
+
+        const params = new URLSearchParams();
+        params.append('customer_id', document.getElementById('customerId').value.trim());
+        params.append('customer_name', document.getElementById('customerName').value.trim());
+        params.append('customer_phone', phone);
+        params.append('customer_alt_phone', document.getElementById('customerAltPhone').value.trim());
+        params.append('customer_address', document.getElementById('customerAddress').value.trim());
+        params.append('is_new', document.getElementById('isNew').value);
+
+        fetch(baseUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: params
+        })
+        .then(res => {
+          if(res.ok) {
+            showAlert("Customer record processed securely inside APEX Cloud.", "success");
+            closeCustomerModal();
+            loadCustomers();
+          } else {
+            showAlert("Error syncing parameters payload data back down.", "error");
+          }
+        })
+        .catch(err => showAlert("Network synchronization dropped.", "error"));
+      });
+
+      // --- DELETE OPERATION ---
+      function deleteCustomer(id) {
+        if (!confirm('Delete this customer record? All linked asset properties will change layout structures.')) return;
+
+        const params = new URLSearchParams();
+        params.append('customer_id', id);
+
+        fetch(deleteUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: params
+        })
+        .then(res => {
+          if(res.ok) {
+            showAlert("Customer dropped securely.", "success");
+            loadCustomers();
+          } else {
+            showAlert("Deletion authorization dropped.", "error");
+          }
+        })
+        .catch(err => showAlert("Network dropped.", "error"));
+      }
+
+      // --- MODAL UTILITY TRIGGERS ---
+      function openCustomerModal() {
+        document.getElementById('modalTitle').textContent = 'Add New Customer';
+        document.getElementById('isNew').value = '1';
+        document.getElementById('customerId').readOnly = false;
+        document.getElementById('customerForm').reset();
+        document.getElementById('customerModal').style.display = 'block';
+      }
+
+      function editCustomer(id, name, phone, altPhone, address) {
+        document.getElementById('modalTitle').textContent = 'Edit Customer';
+        document.getElementById('isNew').value = '0';
+        
+        document.getElementById('customerId').value = id;
+        document.getElementById('customerId').readOnly = true;
+        
+        document.getElementById('customerName').value = name;
+        document.getElementById('customerPhone').value = phone;
+        document.getElementById('customerAltPhone').value = altPhone === '-' ? '' : altPhone;
+        document.getElementById('customerAddress').value = address === '-' ? '' : address;
+        
+        document.getElementById('customerModal').style.display = 'block';
+      }
+
+      function closeCustomerModal() {
+        document.getElementById('customerModal').style.display = 'none';
+      }
+
+      window.onclick = function(event) {
+        if (event.target == document.getElementById('customerModal')) closeCustomerModal();
+      }
+
+      document.addEventListener("DOMContentLoaded", loadCustomers);
+    }
+  </script>
+</body>
+</html>

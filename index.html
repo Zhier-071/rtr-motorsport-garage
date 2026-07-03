@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin Login | RTR Motorsport Garage</title>
+  <meta name="description" content="RTR Motorsport Garage Admin Portal — secure login for staff" />
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Saira:ital,wght@1,900&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: radial-gradient(ellipse at top, #1a0505 0%, #0a0a0a 50%, #000000 100%);
+      margin: 0; padding: 0;
+      display: flex; flex-direction: column; align-items: center;
+      min-height: 100vh; color: #f0f0f0;
+    }
+    .container {
+      background-color: #1a1a1a; border: 1px solid #333;
+      border-radius: 15px; box-shadow: 0 8px 32px rgba(220,20,60,0.15);
+      display: flex; flex-direction: column; align-items: center;
+      max-width: 500px; width: 90%; margin: 40px auto; padding: 40px;
+    }
+    .form-logo { max-width: 280px; margin-bottom: 10px; }
+    .admin-portal-header {
+      font-family: 'Saira', sans-serif; font-weight: 900; font-style: italic;
+      font-size: 2.2rem; color: #fff; text-align: center;
+      text-transform: uppercase; letter-spacing: -2px;
+      transform: skewX(-10deg);
+      text-shadow: 2px 2px 0px rgba(0,0,0,0.8),-1px -1px 0px rgba(0,0,0,0.5);
+      margin: 10px 0 25px; display: block; width: 100%;
+    }
+    form { width: 100%; max-width: 360px; }
+    input[type="email"], input[type="password"] {
+      width: 100%; padding: 16px; margin: 10px 0;
+      border: 1px solid #444; border-radius: 8px; font-size: 15px;
+      background-color: #111; color: #f0f0f0;
+      transition: border-color 0.3s ease; box-sizing: border-box;
+    }
+    input:focus { border-color: #dc143c; outline: none; box-shadow: 0 0 0 2px rgba(220,20,60,0.2); }
+    button[type="submit"] {
+      width: 100%; padding: 14px;
+      background: linear-gradient(180deg, #dc143c 0%, #8b0000 100%);
+      color: white; border: 1px solid #d4af37; border-radius: 25px;
+      font-size: 16px; font-weight: 600; margin-top: 20px;
+      cursor: pointer; transition: background-color 0.3s ease, transform 0.2s;
+    }
+    button[type="submit"]:hover { background: linear-gradient(180deg,#e63946 0%,#a01030 100%); transform: translateY(-1px); }
+    .password-wrapper { position: relative; width: 100%; }
+    .toggle-password {
+      position: absolute; top: 50%; right: 16px; transform: translateY(-50%);
+      cursor: pointer; color: #888; font-size: 18px; z-index: 2;
+    }
+    .alert-error {
+      width: 100%; max-width: 360px;
+      background: #2e1a1a; color: #ef5350; border: 1px solid #c62828;
+      padding: 12px; border-radius: 6px; margin-bottom: 15px;
+      font-weight: bold; text-align: center; box-sizing: border-box;
+      display: none;
+    }
+    .dev-panel {
+      margin-top: 30px; padding: 20px;
+      background: rgba(220,20,60,0.03); border: 1px dashed #dc143c;
+      border-radius: 10px; width: 100%; max-width: 360px;
+      box-sizing: border-box; text-align: center;
+    }
+    .dev-panel h3 { margin: 0 0 15px; font-size: 13px; color: #dc143c; text-transform: uppercase; letter-spacing: 1px; }
+    .dev-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-dev {
+      background: #111; color: #aaa; border: 1px solid #333;
+      padding: 10px 5px; border-radius: 6px; font-size: 12px;
+      cursor: pointer; transition: all 0.3s ease;
+    }
+    .btn-dev:hover { background: #dc143c; color: white; border-color: #dc143c; transform: translateY(-1px); }
+    @media (max-width: 768px) {
+      .container { width: 85%; padding: 40px 20px; margin: 20px auto; }
+      form { max-width: 100%; }
+      .admin-portal-header { font-size: 1.8rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <img src="rtr-logo.png" alt="RTR Motorsport Garage Logo" class="form-logo" />
+
+    <div id="error-message" class="alert-error">Invalid email or password.</div>
+
+    <h1 class="admin-portal-header">Admin Portal</h1>
+
+    <form id="loginForm">
+      <input type="email" name="email" id="email" placeholder="Email Address" required />
+      <div class="password-wrapper">
+        <input type="password" name="password" id="password" placeholder="Password" required />
+        <span class="toggle-password" id="togglePassword">
+          <i class="fa-regular fa-eye-slash" id="eyeIcon"></i>
+        </span>
+      </div>
+      <button type="submit">Login</button>
+    </form>
+
+    <div class="dev-panel">
+      <h3>Quick Dev Login</h3>
+      <div class="dev-buttons">
+        <button type="button" class="btn-dev" onclick="quickLogin('senior.manager@rtr.com','manager123')">Senior Manager</button>
+        <button type="button" class="btn-dev" onclick="quickLogin('workshop.manager@rtr.com','workshop123')">Workshop Manager</button>
+        <button type="button" class="btn-dev" onclick="quickLogin('admin.officer@rtr.com','officer123')">Admin Officer</button>
+        <button type="button" class="btn-dev" onclick="quickLogin('admin.assistant@rtr.com','assistant123')">Admin Assistant</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="auth.js"></script>
+  <script>
+    // If already logged in, go straight to dashboard
+    if (rtr_getSession()) window.location.href = "AdminHome.html";
+
+    // Password toggle
+    document.getElementById('togglePassword').addEventListener('click', () => {
+      const pw = document.getElementById('password');
+      const eye = document.getElementById('eyeIcon');
+      pw.type = pw.type === 'password' ? 'text' : 'password';
+      eye.classList.toggle('fa-eye');
+      eye.classList.toggle('fa-eye-slash');
+    });
+
+    // Login form handler
+    document.getElementById('loginForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const email    = document.getElementById('email').value.trim().toLowerCase();
+      const password = document.getElementById('password').value;
+      const user     = RTR_CONFIG.USERS[email];
+
+      if (user && user.password === password) {
+        rtr_setSession(user.role, user.name, email);
+        window.location.href = "AdminHome.html";
+      } else {
+        document.getElementById('error-message').style.display = 'block';
+      }
+    });
+
+    function quickLogin(email, password) {
+      document.getElementById('email').value    = email;
+      document.getElementById('password').value = password;
+      document.getElementById('loginForm').dispatchEvent(new Event('submit'));
+    }
+  </script>
+</body>
+</html>

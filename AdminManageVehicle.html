@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Manage Vehicles | RTR Motorsport Garage</title>
+  <meta name="description" content="RTR Motorsport Garage — Vehicle management module." />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+    body { color: #e8e8e8; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; background-color: #0a0a0a; }
+    header {
+      background-color: #111111; color: white; padding: 15px 30px;
+      display: flex; align-items: center; position: relative; z-index: 1001;
+    }
+    .logo-container { display: flex; align-items: center; margin-right: auto; cursor: pointer; }
+    .logo-container img { height: 55px; width: auto; margin-right: 15px; }
+    .logo-container h1 { font-size: 22px; margin: 0; }
+    .sidebar {
+      position: fixed; left: -250px; top: 0; height: 100%; width: 250px;
+      background-color: #0d0d0d; border-right: 1px solid #333; color: white; padding-top: 80px;
+      transition: left 0.3s ease; z-index: 1000;
+    }
+    .sidebar.open { left: 0; }
+    .sidebar-menu { list-style: none; padding: 0; margin: 0; }
+    .sidebar-menu a {
+      display: flex; align-items: center; padding: 15px 20px; color: white;
+      text-decoration: none; border-left: 4px solid transparent; transition: background-color 0.3s ease;
+    }
+    .sidebar-menu a:hover, .sidebar-menu a.active { background-color: #5c1010; }
+    .sidebar-menu a.active { border-left-color: #d4af37; background-color: #5c1010; }
+    .sidebar-menu i { margin-right: 15px; width: 20px; text-align: center; }
+    .main-content { margin-left: 0; padding: 20px; transition: margin-left 0.3s ease; }
+    .main-content.sidebar-open { margin-left: 250px; }
+    .menu-toggle { background: none; border: none; color: white; font-size: 24px; cursor: pointer; padding: 10px; margin-right: 20px; }
+    
+    .container {
+      max-width: 1200px; margin: 40px auto; background: #1a1a1a; color: #e8e8e8; border: 1px solid #333; padding: 30px;
+      border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); overflow-x: auto;
+    }
+    h2 { margin-top: 0; color: #e0e0e0; border-bottom: 2px solid #333; padding-bottom: 10px; }
+    
+    .top-actions { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .btn-add { background-color: #dc143c; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    .btn-add:hover { background-color: #a01030; }
+    
+    table { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
+    table, th, td { border: 1px solid #333; }
+    th, td { padding: 12px; text-align: left; }
+    th { background-color: #222; color: #eee; }
+    tr:hover { background-color: #111; }
+    
+    .btn-edit { padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; background-color: #8b6914; color: white; margin-right: 5px; }
+    .btn-delete { padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; background-color: #e53935; color: white; }
+    
+    .alert { padding: 15px; border-radius: 6px; margin-bottom: 20px; font-weight: bold; display: none; }
+    .alert-success { background: #1a2e1a; color: #81c784; border: 1px solid #2e7d32; }
+    .alert-error { background: #2e1a1a; color: #ef5350; border: 1px solid #c62828; }
+    
+    .modal { display: none; position: fixed; z-index: 2000; inset: 0; background-color: rgba(0,0,0,0.6); overflow-y: auto;}
+    .modal-content { background: #1a1a1a; color: #e8e8e8; margin: 5% auto; border-radius: 12px; width: 90%; max-width: 600px; border: 1px solid #444; }
+    .modal-header { background-color: #111; padding: 15px 20px; border-radius: 12px 12px 0 0; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; }
+    .modal-header h3 { margin: 0; }
+    .modal-body { padding: 20px; }
+    .close { color: white; font-size: 24px; cursor: pointer; }
+    
+    .form-row { display: flex; gap: 15px; margin-bottom: 15px; }
+    .form-group { flex: 1; }
+    .form-group label { display: block; margin-bottom: 5px; color: #aaa; font-weight: 500; }
+    .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid #444; border-radius: 6px; background: #111; color: #eee; box-sizing: border-box; }
+    .form-group input:focus, .form-group select:focus { border-color: #dc143c; outline: none; }
+    .form-group input[readonly] { background-color: #222; color: #888; cursor: not-allowed; }
+    .required { color: #dc143c; }
+    
+    .modal-footer { padding: 15px 20px; border-top: 1px solid #333; display: flex; justify-content: flex-end; gap: 10px; }
+    .btn-cancel { background: #444; color: white; border: none; padding: 10px 15px; border-radius: 6px; cursor: pointer; }
+    .btn-save { background: #dc143c; color: white; border: none; padding: 10px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    
+    .plate-badge { background: #eee; color: #111; padding: 4px 10px; border-radius: 4px; font-weight: bold; letter-spacing: 1px; border: 2px solid #ccc; }
+  </style>
+</head>
+<body>
+  <header>
+    <button class="menu-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+    <div class="logo-container" onclick="window.location.href='AdminHome.html'">
+      <img src="rtr-logo.png" alt="RTR Motorsport Garage Logo" />
+      <h1>Admin Dashboard - Vehicles</h1>
+    </div>
+  </header>
+
+  <div id="sidebar-placeholder"></div>
+
+  <div class="main-content" id="mainContent">
+    <div class="container">
+      <h2>Vehicle Management</h2>
+      <p style="color: #aaa; margin-bottom: 20px;">Manage vehicles and link them to their respective owners.</p>
+
+      <div id="statusAlert" class="alert"></div>
+
+      <div class="top-actions">
+        <button class="btn-add" onclick="openVehicleModal()"><i class="fas fa-plus"></i> Add New Vehicle</button>
+      </div>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Plate Number</th>
+              <th>Owner (Customer)</th>
+              <th>Brand & Model</th>
+              <th>Year</th>
+              <th>Mileage</th>
+              <th>Color</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="vehicleTableBody">
+            <tr><td colspan="7" style="text-align:center; color:#aaa;">Loading live vehicle data from APEX...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="vehicleModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalTitle">Add Vehicle</h3>
+        <span class="close" onclick="closeVehicleModal()">&times;</span>
+      </div>
+      <form id="vehicleForm">
+        <div class="modal-body">
+          <input type="hidden" id="isNew" value="1">
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label>Vehicle ID (CHAR 4) <span class="required">*</span></label>
+              <input type="text" id="vehicleId" maxlength="4" placeholder="e.g. V001" required>
+            </div>
+            <div class="form-group">
+              <label>Plate Number <span class="required">*</span></label>
+              <input type="text" id="plateNumber" maxlength="15" placeholder="e.g. JQH 1234" required style="text-transform: uppercase;">
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label>Owner (Customer) <span class="required">*</span></label>
+            <select id="customerId" required>
+              <option value="">-- Loading Active Customers --</option>
+            </select>
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label>Brand</label>
+              <input type="text" id="brand" maxlength="50" placeholder="e.g. Honda">
+            </div>
+            <div class="form-group">
+              <label>Car Model</label>
+              <input type="text" id="carModel" maxlength="50" placeholder="e.g. Civic">
+            </div>
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label>Year</label>
+              <input type="number" id="year" min="1900" max="2100" placeholder="e.g. 2018">
+            </div>
+            <div class="form-group">
+              <label>Mileage (km)</label>
+              <input type="number" id="mileage" min="0" placeholder="e.g. 85000">
+            </div>
+            <div class="form-group">
+              <label>Color</label>
+              <input type="text" id="color" maxlength="30" placeholder="e.g. Black">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" onclick="closeVehicleModal()">Cancel</button>
+          <button type="submit" class="btn-save">Save Vehicle</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="auth.js"></script>
+  <script>
+    const session = rtr_requireAuth(['Workshop Manager', 'Admin Officer', 'Admin Assistant']);
+    if (session) {
+      rtr_renderSidebar('vehicles');
+      const userRole = session.role;
+      const ORDS = RTR_CONFIG.ORDS_BASE_URL;
+      const vehicleUrl = ORDS + "/vehicles";
+      const deleteVehicleUrl = ORDS + "/delete_vehicle";
+      const customerUrl = ORDS + "/customers";
+
+      function toggleSidebar() {
+        document.getElementById('sidebar').classList.toggle('open');
+        document.getElementById('mainContent').classList.toggle('sidebar-open');
+      }
+
+      function showAlert(text, type) {
+        const alertBox = document.getElementById('statusAlert');
+        alertBox.textContent = text;
+        alertBox.className = `alert alert-${type}`;
+        alertBox.style.display = 'block';
+        setTimeout(() => { alertBox.style.display = 'none'; }, 4000);
+      }
+
+      function loadCustomerDropdown() {
+        fetch(customerUrl)
+          .then(res => res.json())
+          .then(data => {
+            const items = data.items || [];
+            const selectBox = document.getElementById('customerId');
+            let html = '<option value="">-- Select Customer --</option>';
+            items.forEach(c => {
+              const cid = c.customerid || c.CUSTOMERID || '';
+              const cname = c.customername || c.CUSTOMERNAME || '';
+              html += '<option value="' + cid + '">' + cname + ' (' + cid + ')</option>';
+            });
+            selectBox.innerHTML = html;
+          })
+          .catch(err => {
+            console.error("Dropdown error:", err);
+            document.getElementById('customerId').innerHTML = '<option value="">Error loading active customers</option>';
+          });
+      }
+
+      function loadVehicles() {
+        fetch(vehicleUrl)
+          .then(res => res.json())
+          .then(data => {
+            const list = data.items || [];
+            renderVehicleTable(list);
+          })
+          .catch(err => {
+            console.error(err);
+            document.getElementById('vehicleTableBody').innerHTML = `<tr><td colspan="7" style="text-align:center; color:#ef5350;">Failed to fetch active vehicle data from Oracle APEX.</td></tr>`;
+          });
+      }
+
+      function renderVehicleTable(list) {
+        const tbody = document.getElementById('vehicleTableBody');
+        if (list.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;">No vehicles found.</td></tr>`;
+          return;
+        }
+
+        const isReadOnly = (userRole === 'Workshop Manager');
+        if (isReadOnly) {
+          const addBtn = document.querySelector('.btn-add');
+          if (addBtn) addBtn.style.display = 'none';
+        }
+
+        let html = '';
+        for (let i = 0; i < list.length; i++) {
+          const v = list[i];
+          const vid = v.vehicleid || v.VEHICLEID || '';
+          const cid = v.customerid || v.CUSTOMERID || '';
+          const plate = v.platenumber || v.PLATENUMBER || '';
+          const model = v.carmodel || v.CARMODEL || '';
+          const brand = v.brand || v.BRAND || '';
+          const year = v.year || v.YEAR || '';
+          const mileage = v.mileage || v.MILEAGE || '';
+          const color = v.color || v.COLOR || '';
+          const cname = v.customername || v.CUSTOMERNAME || 'Unknown';
+          const cphone = v.customerphonenumber || v.CUSTOMERPHONENUMBER || '-';
+
+          const formattedMileage = mileage ? Number(mileage).toLocaleString() + ' km' : '-';
+          const actions = isReadOnly ? '<em style="color:#888;">Read-Only</em>' :
+                    '<button class="btn-edit" onclick="editVehicle(\''+vid+'\', \''+cid+'\', \''+plate+'\', \''+model.replace(/'/g, "\\'")+'\', \''+brand.replace(/'/g, "\\'")+'\', \''+year+'\', \''+mileage+'\', \''+color.replace(/'/g, "\\'")+'\')">Edit</button>' +
+                    '<button class="btn-delete" onclick="deleteVehicle(\''+vid+'\')">Delete</button>';
+
+          html += '<tr>' +
+                    '<td><span class="plate-badge">' + plate + '</span></td>' +
+                    '<td><strong>' + cname + '</strong><br><small style="color:#aaa;"><i class="fas fa-phone-alt" style="font-size:10px;"></i> ' + cphone + '</small></td>' +
+                    '<td>' + brand + ' ' + model + '</td>' +
+                    '<td>' + (year ? year : '-') + '</td>' +
+                    '<td>' + formattedMileage + '</td>' +
+                    '<td>' + (color ? color : '-') + '</td>' +
+                    '<td>' + actions + '</td>' +
+                  '</tr>';
+        }
+        tbody.innerHTML = html;
+      }
+
+      document.getElementById('vehicleForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const params = new URLSearchParams();
+        params.append('vehicle_id', document.getElementById('vehicleId').value.trim());
+        params.append('plate_number', document.getElementById('plateNumber').value.trim());
+        params.append('customer_id', document.getElementById('customerId').value);
+        params.append('brand', document.getElementById('brand').value.trim());
+        params.append('car_model', document.getElementById('carModel').value.trim());
+        params.append('year', document.getElementById('year').value.trim());
+        params.append('mileage', document.getElementById('mileage').value.trim());
+        params.append('color', document.getElementById('color').value.trim());
+        params.append('is_new', document.getElementById('isNew').value);
+
+        fetch(vehicleUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: params
+        })
+        .then(res => {
+          if(res.ok) {
+            showAlert("Vehicle asset processed successfully inside APEX Cloud.", "success");
+            closeVehicleModal();
+            loadVehicles();
+          } else {
+            showAlert("Error syncing data payload to server.", "error");
+          }
+        })
+        .catch(err => showAlert("Network synchronization dropped.", "error"));
+      });
+
+      function deleteVehicle(id) {
+        if (!confirm('Delete this vehicle? All its linked jobs cards will be affected.')) return;
+        const params = new URLSearchParams();
+        params.append('vehicle_id', id);
+        fetch(deleteVehicleUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: params
+        })
+        .then(res => {
+          if(res.ok) {
+            showAlert("Vehicle removed securely.", "success");
+            loadVehicles();
+          } else {
+            showAlert("Deletion authorization rejected.", "error");
+          }
+        })
+        .catch(err => showAlert("Network connection error.", "error"));
+      }
+
+      function openVehicleModal() {
+        document.getElementById('modalTitle').textContent = 'Add New Vehicle';
+        document.getElementById('isNew').value = '1';
+        document.getElementById('vehicleId').readOnly = false;
+        document.getElementById('vehicleForm').reset();
+        document.getElementById('vehicleModal').style.display = 'block';
+      }
+
+      function editVehicle(id, cid, plate, model, brand, yr, mil, col) {
+        document.getElementById('modalTitle').textContent = 'Edit Vehicle';
+        document.getElementById('isNew').value = '0';
+        document.getElementById('vehicleId').value = id;
+        document.getElementById('vehicleId').readOnly = true;
+        document.getElementById('customerId').value = cid;
+        document.getElementById('plateNumber').value = plate;
+        document.getElementById('carModel').value = model === 'null' ? '' : model;
+        document.getElementById('brand').value = brand === 'null' ? '' : brand;
+        document.getElementById('year').value = yr === 'null' ? '' : yr;
+        document.getElementById('mileage').value = mil === 'null' ? '' : mil;
+        document.getElementById('color').value = col === 'null' ? '' : col;
+        document.getElementById('vehicleModal').style.display = 'block';
+      }
+
+      function closeVehicleModal() {
+        document.getElementById('vehicleModal').style.display = 'none';
+      }
+
+      window.onclick = function(event) {
+        if (event.target == document.getElementById('vehicleModal')) closeVehicleModal();
+      }
+
+      document.addEventListener("DOMContentLoaded", () => {
+        loadCustomerDropdown();
+        loadVehicles();
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Track Services | RTR Motorsport Garage</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+    body { color: #e8e8e8; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; background-color: #0a0a0a; }
+    header {
+      background-color: #111111; color: white; padding: 15px 30px;
+      display: flex; align-items: center; position: relative; z-index: 1001;
+    }
+    .logo-container { display: flex; align-items: center; margin-right: auto; cursor: pointer; }
+    .logo-container img { height: 55px; width: auto; margin-right: 15px; }
+    .logo-container h1 { font-size: 22px; margin: 0; }
+    .sidebar {
+      position: fixed; left: -250px; top: 0; height: 100%; width: 250px;
+      background-color: #0d0d0d; border-right: 1px solid #333; color: white; padding-top: 80px;
+      transition: left 0.3s ease; z-index: 1000;
+    }
+    .sidebar.open { left: 0; }
+    .sidebar-menu { list-style: none; padding: 0; margin: 0; }
+    .sidebar-menu a {
+      display: flex; align-items: center; padding: 15px 20px; color: white;
+      text-decoration: none; border-left: 4px solid transparent; transition: background-color 0.3s ease;
+    }
+    .sidebar-menu a:hover, .sidebar-menu a.active { background-color: #5c1010; }
+    .sidebar-menu a.active { border-left-color: #d4af37; background-color: #5c1010; }
+    .sidebar-menu i { margin-right: 15px; width: 20px; text-align: center; }
+    .main-content { margin-left: 0; padding: 20px; transition: margin-left 0.3s ease; }
+    .main-content.sidebar-open { margin-left: 250px; }
+    .menu-toggle { background: none; border: none; color: white; font-size: 24px; cursor: pointer; padding: 10px; margin-right: 20px; }
+    
+    .container {
+      max-width: 1200px; margin: 40px auto; background: #1a1a1a; color: #e8e8e8; border: 1px solid #333; padding: 30px;
+      border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); overflow-x: auto;
+    }
+    h2 { margin-top: 0; color: #e0e0e0; border-bottom: 2px solid #333; padding-bottom: 10px; }
+    
+    table { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
+    table, th, td { border: 1px solid #333; }
+    th, td { padding: 12px; text-align: left; }
+    th { background-color: #222; color: #eee; }
+    tr:hover { background-color: #111; }
+    
+    .alert { padding: 15px; border-radius: 6px; margin-bottom: 20px; font-weight: bold; display: none; }
+    .alert-success { background: #1a2e1a; color: #81c784; border: 1px solid #2e7d32; }
+    .alert-error { background: #2e1a1a; color: #ef5350; border: 1px solid #c62828; }
+    
+    .badge { padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; display: inline-block; transition: background-color 0.3s; }
+    .badge-pending { background-color: #ff9800; color: #fff; }
+    .badge-progress { background-color: #2196f3; color: #fff; }
+    .badge-completed { background-color: #4caf50; color: #fff; }
+    
+    select.status-select { background: #111; color: #fff; border: 1px solid #444; border-radius: 4px; padding: 6px; cursor: pointer; }
+    select.status-select:focus { border-color: #d4af37; outline: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <button class="menu-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+    <div class="logo-container" onclick="window.location.href='AdminHome.html'">
+      <img src="rtr-logo.png" alt="RTR Motorsport Garage Logo" />
+      <h1>Admin Dashboard - Track Services</h1>
+    </div>
+  </header>
+
+  <div id="sidebar-placeholder"></div>
+
+  <div class="main-content" id="mainContent">
+    <div class="container">
+      <h2>Active Service Tasks</h2>
+      <p style="color: #aaa; margin-bottom: 20px;">Track ongoing services assigned to mechanics across all job cards.</p>
+
+      <div id="notificationArea" class="alert"></div>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Job Card</th>
+              <th>Vehicle / Customer</th>
+              <th>Assigned Mechanic</th>
+              <th>Service Task</th>
+              <th>Task Notes</th>
+              <th>Assigned Date</th>
+              <th>Task Status</th>
+            </tr>
+          </thead>
+          <tbody id="tasksTableBody">
+            <tr><td colspan="7" style="text-align:center;">Loading tasks...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="auth.js"></script>
+  <script>
+    const session = rtr_requireAuth(['Workshop Manager', 'Admin Officer', 'Admin Assistant']);
+    if (session) {
+      rtr_renderSidebar('track');
+      const userRole = session.role;
+      const ORDS = RTR_CONFIG.ORDS_BASE_URL;
+      const apiTrackUrl = ORDS + "/service_tracking";
+
+      function toggleSidebar() {
+        document.getElementById('sidebar').classList.toggle('open');
+        document.getElementById('mainContent').classList.toggle('sidebar-open');
+      }
+
+      function showNotification(msg, type) {
+        const area = document.getElementById('notificationArea');
+        area.className = type === 'success' ? 'alert alert-success' : 'alert alert-error';
+        area.style.display = 'block';
+        area.innerText = msg;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        setTimeout(() => { area.style.display = 'none'; }, 4000);
+      }
+
+      function getBadgeClass(status) {
+        switch (status) {
+          case 'Pending': return 'badge-pending';
+          case 'In Progress': return 'badge-progress';
+          case 'Completed': return 'badge-completed';
+          default: return 'badge-pending';
+        }
+      }
+
+      async function loadTasks() {
+        try {
+          const res = await fetch(apiTrackUrl);
+          if (!res.ok) throw new Error("Network response was not OK.");
+          
+          const data = await res.json();
+          const tasks = data.items || [];
+          
+          const tbody = document.getElementById('tasksTableBody');
+          tbody.innerHTML = '';
+          
+          if (tasks.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">No services assigned currently.</td></tr>';
+            return;
+          }
+
+          const canUpdate = (userRole === 'Workshop Manager' || userRole === 'Admin Officer');
+
+          tasks.forEach((t, index) => {
+            const row = {};
+            Object.keys(t).forEach(k => row[k.toLowerCase()] = t[k]);
+            
+            const status = row.serviceassignstatus || 'Pending';
+            const badgeId = `badge_${index}`;
+
+            const statusControl = canUpdate ? `
+              <select class="status-select" onchange="updateTaskStatus('${row.recordcardid}', '${row.serviceid}', '${row.employeeid}', this.value, '${badgeId}')">
+                <option value="Pending" ${status === 'Pending' ? 'selected' : ''}>Pending</option>
+                <option value="In Progress" ${status === 'In Progress' ? 'selected' : ''}>In Progress</option>
+                <option value="Completed" ${status === 'Completed' ? 'selected' : ''}>Completed</option>
+              </select>
+              <br>
+            ` : '';
+
+            tbody.innerHTML += `
+              <tr>
+                <td><a href="AdminJobCardDetail.html?id=${encodeURIComponent(row.recordcardid)}" style="color:#3b82f6; text-decoration:none; font-weight:bold;">${row.recordcardid}</a></td>
+                <td>
+                  <strong>${row.platenumber || ''}</strong><br>
+                  <small style="color:#aaa;">${row.customername || ''}</small>
+                </td>
+                <td>${row.employeefirstname || ''} ${row.employeelastname || ''}</td>
+                <td><strong>${row.servicename || ''}</strong></td>
+                <td>${row.taskdescription || '-'}</td>
+                <td>${row.assigneddate || ''}</td>
+                <td>
+                  ${statusControl}
+                  <span id="${badgeId}" class="badge ${getBadgeClass(status)}" style="margin-top:5px;">${status}</span>
+                </td>
+              </tr>
+            `;
+          });
+        } catch (error) {
+          showNotification("Error loading tasks: " + error.message, "error");
+        }
+      }
+
+      async function updateTaskStatus(recordId, serviceId, employeeId, newStatus, badgeElementId) {
+        const payload = {
+          record_card_id: recordId,
+          service_id: serviceId,
+          employee_id: employeeId,
+          status: newStatus
+        };
+
+        try {
+          const res = await fetch(apiTrackUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          
+          const data = await res.json();
+          
+          if (data.status === 'success') {
+            showNotification(`Task status seamlessly updated to ${newStatus}.`, "success");
+            
+            const badge = document.getElementById(badgeElementId);
+            badge.textContent = newStatus;
+            badge.className = `badge ${getBadgeClass(newStatus)}`;
+          } else {
+            showNotification("Database Error: " + data.message, "error");
+            loadTasks();
+          }
+        } catch (err) {
+          showNotification("Network Error: " + err.message, "error");
+          loadTasks();
+        }
+      }
+
+      window.onload = loadTasks;
+    }
+  </script>
+</body>
+</html>

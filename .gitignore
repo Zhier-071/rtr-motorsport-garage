@@ -1,0 +1,23 @@
+# ============================================================
+# RTR Motorsport Garage — .gitignore
+# ============================================================
+
+# Ignore XAMPP / local PHP server files
+/logs/
+*.log
+
+# Ignore OS junk files
+.DS_Store
+Thumbs.db
+
+# Ignore local IDE & editor configs
+.vscode/
+.idea/
+*.swp
+
+# Ignore any local environment overrides
+.env
+.env.local
+
+# Ignore compiled or cached files
+*.cache

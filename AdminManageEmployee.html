@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Manage Employees | RTR Motorsport Garage</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+    body { color: #e8e8e8; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; background-color: #0a0a0a; }
+    header {
+      background-color: #111111; color: white; padding: 15px 30px;
+      display: flex; align-items: center; position: relative; z-index: 1001;
+    }
+    .logo-container { display: flex; align-items: center; margin-right: auto; cursor: pointer; }
+    .logo-container img { height: 55px; width: auto; margin-right: 15px; }
+    .logo-container h1 { font-size: 22px; margin: 0; }
+    .sidebar {
+      position: fixed; left: -250px; top: 0; height: 100%; width: 250px;
+      background-color: #0d0d0d; border-right: 1px solid #333; color: white; padding-top: 80px;
+      transition: left 0.3s ease; z-index: 1000;
+    }
+    .sidebar.open { left: 0; }
+    .sidebar-menu { list-style: none; padding: 0; margin: 0; }
+    .sidebar-menu a {
+      display: flex; align-items: center; padding: 15px 20px; color: white;
+      text-decoration: none; border-left: 4px solid transparent; transition: background-color 0.3s ease;
+    }
+    .sidebar-menu a:hover, .sidebar-menu a.active { background-color: #5c1010; }
+    .sidebar-menu a.active { border-left-color: #d4af37; background-color: #5c1010; }
+    .sidebar-menu i { margin-right: 15px; width: 20px; text-align: center; }
+    .main-content { margin-left: 0; padding: 20px; transition: margin-left 0.3s ease; }
+    .main-content.sidebar-open { margin-left: 250px; }
+    .menu-toggle { background: none; border: none; color: white; font-size: 24px; cursor: pointer; padding: 10px; margin-right: 20px; }
+    
+    .container {
+      max-width: 1100px; margin: 40px auto; background: #1a1a1a; color: #e8e8e8; border: 1px solid #333; padding: 30px;
+      border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); overflow-x: auto;
+    }
+    h2 { margin-top: 0; color: #e0e0e0; border-bottom: 2px solid #333; padding-bottom: 10px; }
+    
+    .top-actions { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .btn-add { background-color: #dc143c; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    .btn-add:hover { background-color: #a01030; }
+    
+    table { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
+    table, th, td { border: 1px solid #333; }
+    th, td { padding: 12px; text-align: left; }
+    th { background-color: #222; color: #eee; }
+    tr:hover { background-color: #111; }
+    
+    .btn-edit { padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; background-color: #8b6914; color: white; margin-right: 5px; }
+    .btn-delete { padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; background-color: #e53935; color: white; }
+    
+    .alert { padding: 15px; border-radius: 6px; margin-bottom: 20px; font-weight: bold; display: none; }
+    .alert-success { background: #1a2e1a; color: #81c784; border: 1px solid #2e7d32; }
+    .alert-error { background: #2e1a1a; color: #ef5350; border: 1px solid #c62828; }
+    
+    /* Modal Styles */
+    .modal { display: none; position: fixed; z-index: 2000; inset: 0; background-color: rgba(0,0,0,0.6); overflow-y: auto;}
+    .modal-content { background: #1a1a1a; color: #e8e8e8; margin: 5% auto; border-radius: 12px; width: 90%; max-width: 500px; border: 1px solid #444; }
+    .modal-header { background-color: #111; padding: 15px 20px; border-radius: 12px 12px 0 0; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; }
+    .modal-header h3 { margin: 0; }
+    .modal-body { padding: 20px; }
+    .close { color: white; font-size: 24px; cursor: pointer; }
+    
+    .form-group { margin-bottom: 15px; }
+    .form-group label { display: block; margin-bottom: 5px; color: #aaa; font-weight: 500; }
+    .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px; border: 1px solid #444; border-radius: 6px; background: #111; color: #eee; box-sizing: border-box; }
+    .form-group input:focus, .form-group textarea:focus, .form-group select:focus { border-color: #dc143c; outline: none; }
+    .form-group input[readonly] { background-color: #222; color: #888; cursor: not-allowed; }
+    .required { color: #dc143c; }
+    
+    .modal-footer { padding: 15px 20px; border-top: 1px solid #333; display: flex; justify-content: flex-end; gap: 10px; }
+    .btn-cancel { background: #444; color: white; border: none; padding: 10px 15px; border-radius: 6px; cursor: pointer; }
+    .btn-save { background: #dc143c; color: white; border: none; padding: 10px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <header>
+    <button class="menu-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+    <div class="logo-container" onclick="window.location.href='AdminHome.html'">
+      <img src="rtr-logo.png" alt="RTR Motorsport Garage Logo" />
+      <h1>Admin Dashboard - Employees</h1>
+    </div>
+  </header>
+
+  <div id="sidebar-placeholder"></div>
+
+  <div class="main-content" id="mainContent">
+    <div class="container">
+      <h2>Employee Management</h2>
+      <p style="color: #aaa; margin-bottom: 20px;">Manage workshop staff who can be assigned to job card tasks.</p>
+
+      <div id="statusAlert" class="alert"></div>
+
+      <div class="top-actions">
+        <button class="btn-add" onclick="openEmployeeModal()"><i class="fas fa-plus"></i> Add New Employee</button>
+      </div>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Employee ID</th>
+              <th>Name</th>
+              <th>Phone Number</th>
+              <th>Position</th>
+              <th>Hire Date</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="employeesTableBody">
+            <tr><td colspan="6" style="text-align:center;">Loading employees...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="employeeModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalTitle">Add Employee</h3>
+        <span class="close" onclick="closeEmployeeModal()">&times;</span>
+      </div>
+      <form id="employeeForm">
+        <div class="modal-body">
+          <input type="hidden" id="isNew" value="1">
+          
+          <div class="form-group">
+            <label>Employee ID (CHAR 4) <span class="required">*</span></label>
+            <input type="text" id="employeeId" maxlength="4" placeholder="e.g. E001" required>
+          </div>
+          
+          <div style="display: flex; gap: 15px;">
+            <div class="form-group" style="flex: 1;">
+              <label>First Name <span class="required">*</span></label>
+              <input type="text" id="firstName" maxlength="50" required>
+            </div>
+            <div class="form-group" style="flex: 1;">
+              <label>Last Name <span class="required">*</span></label>
+              <input type="text" id="lastName" maxlength="50" required>
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label>Phone Number</label>
+            <input type="tel" id="phone" maxlength="20" placeholder="e.g. 012-3456789">
+          </div>
+          
+          <div class="form-group">
+            <label>Position</label>
+            <input type="text" id="position" maxlength="50" placeholder="e.g. Senior Mechanic">
+          </div>
+          
+          <div class="form-group">
+            <label>Hire Date <span class="required">*</span></label>
+            <input type="date" id="hireDate" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" onclick="closeEmployeeModal()">Cancel</button>
+          <button type="submit" class="btn-save">Save Employee</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="auth.js"></script>
+  <script>
+    const session = rtr_requireAuth(['Senior Manager']);
+    if (session) {
+      rtr_renderSidebar('employees');
+      const ORDS = RTR_CONFIG.ORDS_BASE_URL;
+      const baseUrl = ORDS + "/employees";
+
+      function toggleSidebar() {
+        document.getElementById('sidebar').classList.toggle('open');
+        document.getElementById('mainContent').classList.toggle('sidebar-open');
+      }
+
+      function showAlert(message, isSuccess) {
+        const alertBox = document.getElementById('statusAlert');
+        alertBox.textContent = message;
+        alertBox.className = `alert ${isSuccess ? 'alert-success' : 'alert-error'}`;
+        alertBox.style.display = 'block';
+        setTimeout(() => alertBox.style.display = 'none', 5000);
+      }
+
+      async function loadEmployees() {
+        try {
+          const response = await fetch(baseUrl);
+          const data = await response.json();
+          const tbody = document.getElementById('employeesTableBody');
+          tbody.innerHTML = '';
+
+          if (!data.items || data.items.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">No employees found.</td></tr>';
+            return;
+          }
+
+          data.items.forEach(e => {
+            const row = {};
+            Object.keys(e).forEach(k => row[k.toLowerCase()] = e[k]);
+            
+            const fullName = `${row.employeefirstname} ${row.employeelastname}`;
+            
+            tbody.innerHTML += `
+              <tr>
+                <td><strong>${row.employeeid}</strong></td>
+                <td>${fullName}</td>
+                <td>${row.employeephonenumber || ''}</td>
+                <td>${row.position || ''}</td>
+                <td>${row.hiredate || ''}</td>
+                <td>
+                  <button class="btn-edit" onclick="editEmployee('${row.employeeid}', '${row.employeefirstname}', '${row.employeelastname}', '${row.employeephonenumber || ''}', '${row.position || ''}', '${row.hiredate || ''}')">Edit</button>
+                  <button class="btn-delete" onclick="deleteEmployee('${row.employeeid}')">Delete</button>
+                </td>
+              </tr>
+            `;
+          });
+        } catch (error) {
+          console.error("Failed to load employees:", error);
+          showAlert("Failed to load employees from the database.", false);
+        }
+      }
+
+      function openEmployeeModal() {
+        document.getElementById('modalTitle').textContent = 'Add New Employee';
+        document.getElementById('isNew').value = '1';
+        document.getElementById('employeeId').readOnly = false;
+        document.getElementById('employeeForm').reset();
+        
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('hireDate').value = today;
+        
+        document.getElementById('employeeModal').style.display = 'block';
+      }
+
+      function editEmployee(id, fname, lname, phone, pos, hdate) {
+        document.getElementById('modalTitle').textContent = 'Edit Employee';
+        document.getElementById('isNew').value = '0';
+        
+        document.getElementById('employeeId').value = id;
+        document.getElementById('employeeId').readOnly = true; 
+        
+        document.getElementById('firstName').value = fname;
+        document.getElementById('lastName').value = lname;
+        document.getElementById('phone').value = phone === 'null' ? '' : phone;
+        document.getElementById('position').value = pos === 'null' ? '' : pos;
+        document.getElementById('hireDate').value = hdate === 'null' ? '' : hdate;
+        
+        document.getElementById('employeeModal').style.display = 'block';
+      }
+
+      function closeEmployeeModal() {
+        document.getElementById('employeeModal').style.display = 'none';
+      }
+
+      document.getElementById('employeeForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const isNew = document.getElementById('isNew').value === '1';
+        const id = document.getElementById('employeeId').value.trim().toUpperCase();
+        
+        const payload = {
+          employeeid: id,
+          employeefirstname: document.getElementById('firstName').value.trim(),
+          employeelastname: document.getElementById('lastName').value.trim(),
+          employeephonenumber: document.getElementById('phone').value.trim(),
+          position: document.getElementById('position').value.trim(),
+          hiredate: document.getElementById('hireDate').value
+        };
+
+        try {
+          const url = isNew ? baseUrl : `${baseUrl}/${id}`;
+          const method = isNew ? 'POST' : 'PUT';
+          
+          const response = await fetch(url, {
+            method: method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (response.ok) {
+            showAlert(isNew ? "Employee added successfully." : "Employee updated successfully.", true);
+            closeEmployeeModal();
+            loadEmployees();
+          } else {
+            showAlert("Failed to save employee data.", false);
+          }
+        } catch (error) {
+          console.error("Save error:", error);
+          showAlert("An error occurred while saving.", false);
+        }
+      });
+
+      async function deleteEmployee(id) {
+        if (confirm(`Are you sure you want to delete employee ${id}?`)) {
+          try {
+            const response = await fetch(`${baseUrl}/${id}`, {
+              method: 'DELETE'
+            });
+
+            if (response.ok) {
+              showAlert("Employee deleted successfully.", true);
+              loadEmployees();
+            } else {
+              showAlert("Failed to delete employee. They may be assigned to existing job cards.", false);
+            }
+          } catch (error) {
+            console.error("Delete error:", error);
+            showAlert("An error occurred while deleting.", false);
+          }
+        }
+      }
+
+      window.onclick = function(event) {
+        if (event.target == document.getElementById('employeeModal')) {
+          closeEmployeeModal();
+        }
+      }
+
+      window.onload = loadEmployees;
+    }
+  </script>
+</body>
+</html>

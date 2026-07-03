@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Manage Record Cards | RTR Motorsport Garage</title>
+  <meta name="description" content="RTR Motorsport Garage — Record card management dashboard" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+    body { color: #e8e8e8; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; background-color: #0a0a0a; }
+    header {
+      background-color: #111111; color: white; padding: 15px 30px;
+      display: flex; align-items: center; position: relative; z-index: 1001;
+    }
+    .logo-container { display: flex; align-items: center; margin-right: auto; cursor: pointer; }
+    .logo-container img { height: 55px; width: auto; margin-right: 15px; }
+    .logo-container h1 { font-size: 22px; margin: 0; }
+    .sidebar {
+      position: fixed; left: -250px; top: 0; height: 100%; width: 250px;
+      background-color: #0d0d0d; border-right: 1px solid #333; color: white; padding-top: 80px;
+      transition: left 0.3s ease; z-index: 1000;
+    }
+    .sidebar.open { left: 0; }
+    .sidebar-menu { list-style: none; padding: 0; margin: 0; }
+    .sidebar-menu a {
+      display: flex; align-items: center; padding: 15px 20px; color: white;
+      text-decoration: none; border-left: 4px solid transparent; transition: background-color 0.3s ease;
+    }
+    .sidebar-menu a:hover, .sidebar-menu a.active { background-color: #5c1010; }
+    .sidebar-menu a.active { border-left-color: #d4af37; background-color: #5c1010; }
+    .sidebar-menu i { margin-right: 15px; width: 20px; text-align: center; }
+    .main-content { margin-left: 0; padding: 20px; transition: margin-left 0.3s ease; }
+    .main-content.sidebar-open { margin-left: 250px; }
+    .menu-toggle { background: none; border: none; color: white; font-size: 24px; cursor: pointer; padding: 10px; margin-right: 20px; }
+    
+    .container {
+      max-width: 1200px; margin: 40px auto; background: #1a1a1a; color: #e8e8e8; border: 1px solid #333; padding: 30px;
+      border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); overflow-x: auto;
+    }
+    h2 { margin-top: 0; color: #e0e0e0; border-bottom: 2px solid #333; padding-bottom: 10px; }
+    
+    .top-actions { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .btn-add { background-color: #dc143c; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    .btn-add:hover { background-color: #a01030; }
+    
+    table { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
+    table, th, td { border: 1px solid #333; }
+    th, td { padding: 12px; text-align: left; }
+    th { background-color: #222; color: #eee; }
+    tr:hover { background-color: #111; }
+    
+    .btn-detail { padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; background-color: #3b82f6; color: white; margin-right: 5px; text-decoration: none; display: inline-block; font-size: 13px;}
+    .btn-delete { padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; background-color: #e53935; color: white; font-size: 13px;}
+    
+    .alert { padding: 15px; border-radius: 6px; margin-bottom: 20px; font-weight: bold; display: none; }
+    .alert-success { background: #1a2e1a; color: #81c784; border: 1px solid #2e7d32; }
+    .alert-error { background: #2e1a1a; color: #ef5350; border: 1px solid #c62828; }
+    
+    .badge { padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; display: inline-block; }
+    .badge-pending { background-color: #ff9800; color: #fff; }
+    .badge-progress { background-color: #2196f3; color: #fff; }
+    .badge-awaiting { background-color: #ff5722; color: #fff; border: 1px solid #ffccbc; }
+    .badge-approved { background-color: #4caf50; color: #fff; }
+    .badge-completed { background-color: #9e9e9e; color: #fff; }
+    
+    .phone-badge { background: #222; border: 1px solid #dc143c; padding: 3px 6px; border-radius: 4px; font-family: monospace; color: #ffb3b3; font-size: 12px;}
+
+    .modal { display: none; position: fixed; z-index: 2000; inset: 0; background-color: rgba(0,0,0,0.6); overflow-y: auto;}
+    .modal-content { background: #1a1a1a; color: #e8e8e8; margin: 5% auto; border-radius: 12px; width: 90%; max-width: 600px; border: 1px solid #444; }
+    .modal-header { background-color: #111; padding: 15px 20px; border-radius: 12px 12px 0 0; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; }
+    .modal-header h3 { margin: 0; }
+    .modal-body { padding: 20px; }
+    .close { color: white; font-size: 24px; cursor: pointer; }
+    
+    .form-group { margin-bottom: 15px; }
+    .form-group label { display: block; margin-bottom: 5px; color: #aaa; font-weight: 500; }
+    .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px; border: 1px solid #444; border-radius: 6px; background: #111; color: #eee; box-sizing: border-box; }
+    .form-group input:focus, .form-group textarea:focus, .form-group select:focus { border-color: #dc143c; outline: none; }
+    .required { color: #dc143c; }
+    
+    .modal-footer { padding: 15px 20px; border-top: 1px solid #333; display: flex; justify-content: flex-end; gap: 10px; }
+    .btn-cancel { background: #444; color: white; border: none; padding: 10px 15px; border-radius: 6px; cursor: pointer; }
+    .btn-save { background: #dc143c; color: white; border: none; padding: 10px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <header>
+    <button class="menu-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+    <div class="logo-container" onclick="window.location.href='AdminHome.html'">
+      <img src="rtr-logo.png" alt="RTR Motorsport Garage Logo" />
+      <h1>Admin Dashboard - Record Cards</h1>
+    </div>
+  </header>
+
+  <div id="sidebar-placeholder"></div>
+
+  <div class="main-content" id="mainContent">
+    <div class="container">
+      <h2>Record Card Management</h2>
+      <p style="color: #aaa; margin-bottom: 20px;">Create and manage repair records, inspection details, and service status.</p>
+
+      <div id="statusAlert" class="alert"></div>
+
+      <div class="top-actions">
+        <button class="btn-add" onclick="openRecordCardModal()"><i class="fas fa-plus"></i> Create New Record Card</button>
+      </div>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Record Card ID</th>
+              <th>Vehicle / Customer</th>
+              <th>Date In</th>
+              <th>Date Out</th>
+              <th>Status</th>
+              <th>Total (RM)</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="recordCardTableBody">
+            <tr><td colspan="7" style="text-align:center; color:#aaa;">Synchronizing operational assets...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="recordCardModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Create New Record Card</h3>
+        <span class="close" onclick="closeRecordCardModal()">&times;</span>
+      </div>
+      <form id="recordCardForm">
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Record Card ID (CHAR 5) <span class="required">*</span></label>
+            <input type="text" id="recordCardId" maxlength="5" placeholder="e.g. RC001" required>
+          </div>
+          
+          <div class="form-group">
+            <label>Vehicle <span class="required">*</span></label>
+            <select id="vehicleId" required>
+              <option value="">-- Loading Active Vehicle Assets --</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label>Date In <span class="required">*</span></label>
+            <input type="date" id="dateIn" required>
+          </div>
+          
+          <div class="form-group">
+            <label>Initial Complaint / Notes</label>
+            <textarea id="complaint" rows="4" maxlength="1000" placeholder="What is the customer's issue?"></textarea>
+          </div>
+          
+          <p style="font-size: 13px; color: #aaa;">Status will be automatically set to "Pending". You can assign services and parts in the next step.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" onclick="closeRecordCardModal()">Cancel</button>
+          <button type="submit" class="btn-save">Create Record Card</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="auth.js"></script>
+  <script>
+    const session = rtr_requireAuth(['Workshop Manager', 'Admin Officer', 'Admin Assistant']);
+    if (session) {
+      rtr_renderSidebar('jobcards');
+      const userRole = session.role;
+      const ORDS = RTR_CONFIG.ORDS_BASE_URL;
+      const jobcardsUrl = ORDS + "/recordcard";
+      const deleteJobcardUrl = ORDS + "/delete_record";
+      const vehiclesUrl = ORDS + "/vehicles";
+
+      function toggleSidebar() {
+        document.getElementById('sidebar').classList.toggle('open');
+        document.getElementById('mainContent').classList.toggle('sidebar-open');
+      }
+
+      function showAlert(text, type) {
+        const alertBox = document.getElementById('statusAlert');
+        alertBox.textContent = text;
+        alertBox.className = `alert alert-${type}`;
+        alertBox.style.display = 'block';
+        setTimeout(() => { alertBox.style.display = 'none'; }, 4000);
+      }
+
+      function getStatusBadgeClass(status) {
+        switch (status) {
+          case 'Pending': return 'badge-pending';
+          case 'In Progress': return 'badge-progress';
+          case 'Awaiting Approval': return 'badge-awaiting';
+          case 'Approved': return 'badge-approved';
+          case 'Completed': return 'badge-completed';
+          default: return 'badge-pending';
+        }
+      }
+
+      function loadVehiclesDropdown() {
+        fetch(vehiclesUrl)
+          .then(res => res.json())
+          .then(data => {
+            const items = data.items || [];
+            const selectBox = document.getElementById('vehicleId');
+            let html = '<option value="">-- Select Vehicle --</option>';
+            items.forEach(v => {
+              const vid = v.vehicleid || v.VEHICLEID || '';
+              const plate = v.platenumber || v.PLATENUMBER || '';
+              const model = v.carmodel || v.CARMODEL || '';
+              const owner = v.customername || v.CUSTOMERNAME || 'Unknown';
+              html += '<option value="' + vid + '">' + plate + ' - ' + model + ' (' + owner + ')</option>';
+            });
+            selectBox.innerHTML = html;
+          })
+          .catch(err => {
+            console.error(err);
+            document.getElementById('vehicleId').innerHTML = '<option value="">Error compiling vehicle lists</option>';
+          });
+      }
+
+      function loadRecordCards() {
+        fetch(jobcardsUrl)
+          .then(res => res.json())
+          .then(data => {
+            const list = data.items || [];
+            renderRecordCardTable(list);
+          })
+          .catch(err => {
+            console.error(err);
+            document.getElementById('recordCardTableBody').innerHTML = `<tr><td colspan="7" style="text-align:center; color:#ef5350;">Failed to fetch dashboard metrics.</td></tr>`;
+          });
+      }
+
+      function renderRecordCardTable(list) {
+        const tbody = document.getElementById('recordCardTableBody');
+        if (list.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;">No record cards registered.</td></tr>`;
+          return;
+        }
+
+        let html = '';
+        for(let i = 0; i < list.length; i++) {
+          const j = list[i];
+          const rcid = j.recordcardid || j.RECORDCARDID || '';
+          const status = j.recordcardstatus || j.RECORDCARDSTATUS || 'Pending';
+          const dateIn = j.datein || j.DATEIN || '';
+          const dateOut = j.dateout || j.DATEOUT || '';
+          const gtotal = j.grandtotal || j.GRANDTOTAL || 0;
+          const plate = j.platenumber || j.PLATENUMBER || '';
+          const model = j.carmodel || j.CARMODEL || '';
+          const cname = j.customername || j.CUSTOMERNAME || 'Unknown';
+          const cphone = j.customerphonenumber || j.CUSTOMERPHONENUMBER || '-';
+
+          const displayDateOut = dateOut ? dateOut : '<em style="color:#777;">In Workshop</em>';
+          const formattedTotal = Number(gtotal).toFixed(2);
+          const badgeClass = getStatusBadgeClass(status);
+
+          const canDelete = (userRole !== 'Admin Assistant');
+          const deleteBtn = canDelete ? '<button class="btn-delete" onclick="deleteRecordCard(\'' + rcid + '\')">Delete</button>' : '';
+
+          html += '<tr>' +
+                    '<td><strong>' + rcid + '</strong></td>' +
+                    '<td>' +
+                      '<strong>' + plate + '</strong> - ' + model + '<br>' +
+                      '<small style="color:#aaa;">' + cname + '</small><br>' +
+                      '<span class="phone-badge"><i class="fas fa-phone-alt"></i> ' + cphone + '</span>' +
+                    '</td>' +
+                    '<td>' + dateIn + '</td>' +
+                    '<td>' + displayDateOut + '</td>' +
+                    '<td><span class="badge ' + badgeClass + '">' + status + '</span></td>' +
+                    '<td><strong>' + formattedTotal + '</strong></td>' +
+                    '<td>' +
+                      '<a href="AdminJobCardDetail.html?id=' + encodeURIComponent(rcid) + '" class="btn-detail">Manage Details</a>' +
+                      deleteBtn +
+                    '</td>' +
+                  '</tr>';
+        }
+        tbody.innerHTML = html;
+      }
+
+      document.getElementById('recordCardForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const params = new URLSearchParams();
+        params.append('record_card_id', document.getElementById('recordCardId').value.trim());
+        params.append('vehicle_id', document.getElementById('vehicleId').value);
+        params.append('date_in', document.getElementById('dateIn').value);
+        params.append('complaint', document.getElementById('complaint').value.trim());
+
+        fetch(jobcardsUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: params
+        })
+        .then(res => {
+          if(res.ok) {
+            showAlert("Record Card initialized cleanly.", "success");
+            closeRecordCardModal();
+            loadRecordCards();
+          } else {
+            showAlert("Validation failed on processing context.", "error");
+          }
+        })
+        .catch(err => showAlert("Network dropped sync frames.", "error"));
+      });
+
+      function deleteRecordCard(id) {
+        if(!confirm('Delete this record card? All assigned services and parts will be removed.')) return;
+        const params = new URLSearchParams();
+        params.append('rcid', id);
+
+        fetch(deleteJobcardUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: params
+        })
+        .then(res => {
+          return res.text().then(text => {
+            let isError = false;
+            if (text.includes("UserDefinedResourceError") || text.includes("ORA-")) {
+              isError = true;
+            }
+            if(res.ok && !isError) {
+              showAlert("Record Card purged successfully.", "success");
+              loadRecordCards();
+            } else {
+              console.error("Database Response Error:", text);
+              showAlert("Deletion failed on database constraints.", "error");
+            }
+          });
+        })
+        .catch(err => showAlert("Network synchronization lost.", "error"));
+      }
+
+      function openRecordCardModal() {
+        document.getElementById('recordCardForm').reset();
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('dateIn').value = today;
+        document.getElementById('recordCardModal').style.display = 'block';
+      }
+
+      function closeRecordCardModal() {
+        document.getElementById('recordCardModal').style.display = 'none';
+      }
+
+      window.onclick = function(event) {
+        if (event.target == document.getElementById('recordCardModal')) closeRecordCardModal();
+      }
+
+      document.addEventListener("DOMContentLoaded", () => {
+        loadVehiclesDropdown();
+        loadRecordCards();
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Dashboard | RTR Motorsport Garage</title>
+  <meta name="description" content="RTR Motorsport Garage Admin Dashboard — role-based operational control centre." />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+  <style>
+    body { color: #e8e8e8; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; background-color: #0a0a0a; }
+    header { background-color: #111111; color: white; padding: 15px 30px; display: flex; align-items: center; position: relative; z-index: 1001; }
+    .logo-container { display: flex; align-items: center; margin-right: auto; }
+    .logo-container img { height: 55px; width: auto; margin-right: 15px; }
+    .logo-container h1 { font-size: 22px; margin: 0; }
+    .sidebar { position: fixed; left: -250px; top: 0; height: 100%; width: 250px; background-color: #0d0d0d; border-right: 1px solid #333; color: white; padding-top: 80px; transition: left 0.3s ease; z-index: 1000; }
+    .sidebar.open { left: 0; }
+    .sidebar-menu { list-style: none; padding: 0; margin: 0; }
+    .sidebar-menu a { display: flex; align-items: center; padding: 15px 20px; color: white; text-decoration: none; transition: background-color 0.3s ease; border-left: 4px solid transparent; }
+    .sidebar-menu a:hover, .sidebar-menu a.active { background-color: #5c1010; }
+    .sidebar-menu a.active { border-left-color: #d4af37; background-color: #5c1010; }
+    .sidebar-menu i { margin-right: 15px; font-size: 18px; width: 20px; text-align: center; }
+    .main-content { margin-left: 0; padding: 20px; transition: margin-left 0.3s ease; }
+    .main-content.sidebar-open { margin-left: 250px; }
+    .menu-toggle { background: none; border: none; color: white; font-size: 24px; cursor: pointer; padding: 10px; margin-right: 20px; }
+    .welcome-section { max-width: 1200px; margin: 40px auto; background: #1a1a1a; color: #e8e8e8; border: 1px solid #333; padding: 40px; border-radius: 15px; box-shadow: 0 8px 25px rgba(0,0,0,0.1); text-align: center; }
+    .welcome-header h1 { color: #dc143c; font-size: 2.5rem; margin-bottom: 10px; font-weight: 700; }
+    .welcome-header p { color: #aaaaaa; font-size: 1.2rem; margin: 0; }
+    .access-denied-msg { color: #ef5350; font-weight: bold; margin-top: 15px; border: 1px solid #c62828; padding: 10px; border-radius: 6px; background: rgba(198,40,40,0.1); display: none; }
+    .dashboard-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 25px; margin-top: 40px; }
+    .dashboard-card { background: linear-gradient(135deg, #1a0505 0%, #8b0000 100%); color: white; padding: 30px; border-radius: 12px; text-align: center; transition: transform 0.3s ease, box-shadow 0.3s ease; cursor: pointer; }
+    .dashboard-card:hover { transform: translateY(-5px); box-shadow: 0 12px 30px rgba(0,0,0,0.2); }
+    .dashboard-card i { font-size: 3rem; margin-bottom: 15px; color: #d4af37; }
+    .dashboard-card h3 { font-size: 1.5rem; margin-bottom: 10px; }
+    .dashboard-card p { font-size: 1rem; opacity: 0.9; margin: 0; }
+    .quick-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-top: 40px; }
+    .stat-card { background: #222222; padding: 25px; border-radius: 10px; text-align: center; border-left: 4px solid #dc143c; }
+    .stat-card h4 { color: #dc143c; font-size: 1.3rem; margin-bottom: 8px; }
+    .stat-card .number { font-size: 2rem; font-weight: 700; color: #dc143c; margin-bottom: 5px; }
+    .stat-card .label { color: #aaaaaa; font-size: 0.9rem; }
+    @media (max-width: 768px) { .welcome-section { margin: 20px; padding: 30px 20px; } .welcome-header h1 { font-size: 2rem; } .quick-stats { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 480px) { .quick-stats { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <button class="menu-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+    <div class="logo-container">
+      <img src="rtr-logo.png" alt="RTR Motorsport Garage Logo" />
+      <h1>RTR Motorsport Garage Admin</h1>
+    </div>
+  </header>
+
+  <!-- Sidebar injected here by auth.js -->
+  <div id="sidebar-placeholder"></div>
+
+  <main class="main-content" id="main-content">
+    <div class="welcome-section">
+      <div class="welcome-header">
+        <h1 id="welcome-title">Welcome!</h1>
+        <p>Manage RTR Motorsport Garage operations from this dashboard tailored for your role.</p>
+        <p id="access-denied-msg" class="access-denied-msg"><i class="fas fa-exclamation-triangle"></i> Access Denied: You do not have permissions to access that module.</p>
+      </div>
+
+      <!-- Role-specific content rendered by JS below -->
+      <div id="role-content"></div>
+    </div>
+  </main>
+
+  <script src="auth.js"></script>
+  <script>
+    const session = rtr_requireAuth();
+    if (session) {
+      const role = session.role;
+      const ORDS  = RTR_CONFIG.ORDS_BASE_URL;
+
+      // Welcome title
+      document.getElementById('welcome-title').textContent = `Welcome, ${role}!`;
+
+      // Show access denied banner if redirected here
+      if (window.location.search.includes('access_denied=1')) {
+        document.getElementById('access-denied-msg').style.display = 'block';
+      }
+
+      // Render sidebar
+      rtr_renderSidebar('dashboard');
+
+      // ============================================================
+      // Build role-specific dashboard content
+      // ============================================================
+      const container = document.getElementById('role-content');
+
+      if (role === 'Senior Manager') {
+        container.innerHTML = `
+          <div class="quick-stats">
+            <div class="stat-card" style="border-left-color:#d4af37"><h4>Total Revenue</h4><div class="number" id="senior-revenue">RM 0.00</div><div class="label">Jobs Revenue Ingested</div></div>
+            <div class="stat-card" style="border-left-color:#d4af37"><h4>Profit Margins</h4><div class="number" id="senior-margins">...</div><div class="label">Overall Estimated Health</div></div>
+            <div class="stat-card" style="border-left-color:#d4af37"><h4>Turnaround Time</h4><div class="number" id="senior-turnaround">...</div><div class="label">Average Repairs Speed</div></div>
+            <div class="stat-card" style="border-left-color:#d4af37"><h4>Active Employees</h4><div class="number" id="senior-staff">...</div><div class="label">Total Workforce Staff</div></div>
+          </div>
+          <div class="dashboard-cards">
+            <div class="dashboard-card" onclick="location.href='AdminGenerateSales.html'" style="background:linear-gradient(135deg,#1a0f05 0%,#8b6c00 100%)"><i class="fas fa-chart-bar"></i><h3>Workshop Reports</h3><p>Review business health indicators: Profitability and turnaround times.</p></div>
+            <div class="dashboard-card" onclick="location.href='AdminManageService.html'"><i class="fas fa-wrench"></i><h3>Service Management</h3><p>Control standard services catalog and baseline hourly labor costs.</p></div>
+            <div class="dashboard-card" onclick="location.href='AdminManageEmployee.html'" style="background:linear-gradient(135deg,#1a0515 0%,#7d008b 100%)"><i class="fas fa-user-cog"></i><h3>Employee Management</h3><p>Manage staff details, wage records, and technical designations.</p></div>
+          </div>`;
+
+        fetch(`${ORDS}/employees`).then(r=>r.json()).then(d=>{ if(d&&d.items) document.getElementById('senior-staff').textContent=d.items.length; }).catch(()=>{document.getElementById('senior-staff').textContent='0';});
+        fetch(`${ORDS}/reports_jobs`).then(r=>r.json()).then(d=>{ if(d&&d.items){ let t=0; d.items.forEach(j=>{ t+=parseFloat(j.grandtotal||j.GRANDTOTAL||0); }); document.getElementById('senior-revenue').textContent='RM '+t.toFixed(2); document.getElementById('senior-margins').textContent=t>0?'35%':'0%'; document.getElementById('senior-turnaround').textContent=t>0?'2.4 days':'0.0 days'; } }).catch(()=>{ document.getElementById('senior-revenue').textContent='RM 0.00'; document.getElementById('senior-margins').textContent='0%'; document.getElementById('senior-turnaround').textContent='0.0 days'; });
+
+      } else {
+        // Workshop Manager / Admin Officer / Admin Assistant — operational stats
+        const cards = {
+          'Workshop Manager': [
+            { href:'AdminJobCard.html', icon:'fa-clipboard-list', title:'Record Cards', desc:'Assign mechanics, audit technical notes, update job execution status.' },
+            { href:'AdminManageproduct.html', icon:'fa-box', title:'Parts Inventory', desc:'Verify stock quantities and sign off on parts allocations.' },
+            { href:'AdminTrackorder.html', icon:'fa-search-location', title:'Track Services', desc:'Monitor delayed items, warnings, and clear backlogs.' },
+            { href:'AdminManageAccount.html', icon:'fa-users', title:'Customer History', desc:'Look up past diagnostics history logs or vehicle specs.' }
+          ],
+          'Admin Officer': [
+            { href:'AdminJobCard.html', icon:'fa-clipboard-list', title:'Record Cards', desc:'Initialize job cards, adjust final billing costs and invoice totals.' },
+            { href:'AdminManageproduct.html', icon:'fa-box', title:'Parts Inventory', desc:'Add parts records, update restocking vendor pricing, change base stock.' },
+            { href:'AdminTrackorder.html', icon:'fa-search-location', title:'Track Services', desc:'Full operational tracking and status modifications.' },
+            { href:'AdminManageAccount.html', icon:'fa-users', title:'Front Desk Registration', desc:'Register customer accounts, link plate numbers, phone verification.' }
+          ],
+          'Admin Assistant': [
+            { href:'AdminJobCard.html', icon:'fa-clipboard-list', title:'Record Cards', desc:'Open new record cards for incoming cars and record customer complaints.' },
+            { href:'AdminManageproduct.html', icon:'fa-box', title:'Parts Inventory', desc:'Look up live stock counts to verify availability.' },
+            { href:'AdminTrackorder.html', icon:'fa-search-location', title:'Track Services', desc:'Read-Only tracking query desk to instantly see queue statuses.' },
+            { href:'AdminManageAccount.html', icon:'fa-users', title:'Front Desk Registration', desc:'Register customer accounts, link plate numbers, phone verification.' }
+          ]
+        };
+
+        const roleCards = cards[role] || cards['Admin Assistant'];
+        container.innerHTML = `
+          <div class="quick-stats">
+            <div class="stat-card"><h4>Cars In Workshop</h4><div class="number" id="cars-in-workshop">...</div><div class="label">Currently Servicing</div></div>
+            <div class="stat-card"><h4>Pending Approvals</h4><div class="number" id="pending-approvals">...</div><div class="label">Awaiting Customer Response</div></div>
+            <div class="stat-card"><h4>Total Customers</h4><div class="number" id="total-customers">...</div><div class="label">Registered</div></div>
+            <div class="stat-card"><h4>Completed Today</h4><div class="number" id="completed-today">...</div><div class="label">Jobs Finished</div></div>
+          </div>
+          <div class="dashboard-cards">${roleCards.map(c=>`<div class="dashboard-card" onclick="location.href='${c.href}'"><i class="fas ${c.icon}"></i><h3>${c.title}</h3><p>${c.desc}</p></div>`).join('')}</div>`;
+
+        fetch(`${ORDS}/stats`).then(r=>r.json()).then(d=>{ if(d&&d.items&&d.items[0]){ const s=d.items[0]; document.getElementById('cars-in-workshop').textContent=s.cars_in_workshop??0; document.getElementById('pending-approvals').textContent=s.pending_approvals??0; document.getElementById('total-customers').textContent=s.total_customers??0; document.getElementById('completed-today').textContent=s.completed_today??0; } }).catch(()=>{ ['cars-in-workshop','pending-approvals','total-customers','completed-today'].forEach(id=>document.getElementById(id).textContent='0'); });
+      }
+    }
+
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('open');
+      document.getElementById('main-content').classList.toggle('sidebar-open');
+    }
+  </script>
+</body>
+</html>
